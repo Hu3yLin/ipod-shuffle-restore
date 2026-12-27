@@ -16,11 +16,13 @@ CPPFLAGS += -Iinclude
 LDFLAGS ?= -static
 STRIP ?= strip
 
-BIN = ipod-shuffle-restore.exe
-GUIBIN = iPodShuffleRestore.exe
+BIN = ipod-shuffle-restore-win-x64-tui.exe
+GUIBIN = ipod-shuffle-restore-win-x64-gui.exe
 TEST_BIN = tests/test_core.exe
 BUILD = build/win64
 RELEASE = release/windows-x64
+ZIP = release/ipod-shuffle-restore-$(VERSION)-win-x64.zip
+VERSION ?= 0.1.0
 
 CORE_SRC = src/s5l.c src/zip.c src/inflate.c src/sha256.c src/crc32.c \
            src/plist.c src/ipsw.c src/util.c
@@ -31,7 +33,7 @@ GUI_LIBS = -lcomctl32 -lcomdlg32 -lole32
 GUI_RES = $(BUILD)/gui.res
 CLI_RES = $(BUILD)/cli.res
 
-.PHONY: all cli gui test release clean
+.PHONY: all cli gui test release package clean
 
 all: cli gui test
 
@@ -65,8 +67,13 @@ test: $(TEST_BIN)
 release: all
 	@mkdir -p $(RELEASE)
 	cp -f $(BIN) $(GUIBIN) $(RELEASE)/
-	(cd $(RELEASE) && sha256sum $(BIN) $(GUIBIN) > SHA256SUMS.txt)
+	(cd $(RELEASE) && sha256sum $(GUIBIN) $(BIN) > SHA256SUMS-win-x64.txt)
 	@echo "Staged $(RELEASE)/"
+
+# Also build the single downloadable archive: release/ipod-shuffle-restore-<ver>-win-x64.zip
+package: release
+	python scripts/make_win_zip.py "$(RELEASE)" "$(ZIP)" "$(GUIBIN)" "$(BIN)"
+	@echo "Packaged $(ZIP)"
 
 clean:
 	rm -f $(BIN) $(GUIBIN) $(TEST_BIN)

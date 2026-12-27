@@ -230,16 +230,16 @@ int  scsi_usb_find(uint16_t vid, uint16_t pid, char *desc, size_t descsz); /* �
 Mac 版的 GUI 只通过 helper 子进程 + JSON/事件行通信，Windows GUI 可以照搬同一套约定，不用改 C 核心：
 
 ```sh
-ipod-shuffle-restore.exe info --json
+ipod-shuffle-restore-win-x64-tui.exe info --json
 # → 单个 JSON 对象："state" = ready | unsupported | not_flashable | dfu | usb_only | no_device | error
 #   "device": { family_id, updater_family_id, serial, build_id, will_flash, usb_power,
 #               supported, tested, firmware_version, firmware_file, ... }
 
-ipod-shuffle-restore.exe info --quick --json
+ipod-shuffle-restore-win-x64-tui.exe info --quick --json
 # → {"state":"present|dfu|usb_only|no_device","scsi_count":N,"usb1303":N,"dfu_present":bool}
 #   用于 GUI 定时轮询，避免频繁打开设备
 
-ipod-shuffle-restore.exe restore --yes --events
+ipod-shuffle-restore-win-x64-tui.exe restore --yes --events
 # 普通日志走 stderr/stdout；结构化事件行走 stdout，以 "ISR_EVENT " 开头：
 # ISR_EVENT {"type":"step","id":"prepare|bootloader|firmware|reset","state":"running|done|failed"}
 # ISR_EVENT {"type":"plan","firmware_file":...,"bootloader_bytes":...,"chunk1":4096,...}

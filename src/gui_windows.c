@@ -1,9 +1,9 @@
 /*
  * iPod Shuffle Restore - Windows GUI front-end.
  *
- * The GUI is a thin shell around the CLI helper (ipod-shuffle-restore.exe,
- * expected next to this executable) and speaks the same JSON / ISR_EVENT
- * protocol as the macOS app:
+ * The GUI is a thin shell around the CLI helper
+ * (ipod-shuffle-restore-win-x64-tui.exe, expected next to this executable) and
+ * speaks the same JSON / ISR_EVENT protocol as the macOS app:
  *
  *   info --quick --json          periodic presence polling
  *   info --json                  full device card on demand
@@ -25,7 +25,7 @@
 #include <string.h>
 #include <wchar.h>
 
-#define CLI_NAME L"ipod-shuffle-restore.exe"
+#define CLI_NAME L"ipod-shuffle-restore-win-x64-tui.exe"
 
 #define IDC_STATE 101
 #define IDC_DEVICE 102
@@ -1123,7 +1123,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-/* Build the helper path: <dir of this exe>\ipod-shuffle-restore.exe */
+/* Build the helper path: <dir of this exe>\ipod-shuffle-restore-win-x64-tui.exe */
 static void find_helper(gui *g)
 {
     wchar_t path[MAX_PATH];
@@ -1181,7 +1181,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     find_helper(g);
     if (GetFileAttributesW(g->cli) == INVALID_FILE_ATTRIBUTES) {
         MessageBoxW(NULL,
-                    L"找不到命令行组件 ipod-shuffle-restore.exe。\n"
+                    L"找不到命令行组件 ipod-shuffle-restore-win-x64-tui.exe。\n"
                     L"请把两个 exe 放在同一个目录下再运行。",
                     L"iPod Shuffle Restore", MB_ICONERROR | MB_OK);
         return 1;

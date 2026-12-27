@@ -21,7 +21,7 @@ Grab the latest build from **[Releases](https://github.com/Hu3yLin/ipod-shuffle-
 
 - `iPod-Shuffle-Restore-0.1.0.dmg` — the GUI app (bundles the CLI helper)
 - `ipod-shuffle-restore-0.1.0-macos.tar.gz` — command-line tool only
-- `ipod-shuffle-restore-0.1.0-windows-x64.zip` (or the standalone `iPodShuffleRestore.exe` + `ipod-shuffle-restore.exe`) — Windows x64 GUI and CLI
+- `ipod-shuffle-restore-0.1.0-win-x64.zip` — Windows x64 GUI (`-gui.exe`) + CLI (`-tui.exe`) + usage notes
 
 Requirements: **macOS 13 or later**, universal binary (Apple Silicon / Intel).
 
@@ -39,10 +39,10 @@ Install:
 ### Windows x64
 
 Download from [Releases](https://github.com/Hu3yLin/ipod-shuffle-restore/releases/latest):
-`ipod-shuffle-restore-0.1.0-windows-x64.zip` (recommended: GUI + CLI + usage notes), or grab
-`iPodShuffleRestore.exe` (GUI, double-click, requests Administrator) and `ipod-shuffle-restore.exe`
-(CLI, keep both exes in the same folder) separately. The in-repo copy and full notes live in
-[`release/windows-x64/`](release/windows-x64/).
+`ipod-shuffle-restore-0.1.0-win-x64.zip` (GUI `ipod-shuffle-restore-win-x64-gui.exe`, CLI
+`ipod-shuffle-restore-win-x64-tui.exe`, usage notes) plus `SHA256SUMS-win-x64.txt`.
+Double-click the GUI exe (it requests Administrator); keep both exes in the same folder.
+The in-repo copy and full notes live in [`release/windows-x64/`](release/windows-x64/).
 
 On Windows the Apple restore flow reports **error 1439** instead of 1430; same root cause, same fix.
 Administrator rights are required, and you must **not** replace the `05ac:1303` driver with WinUSB/Zadig.
@@ -235,11 +235,11 @@ Requires MinGW-w64 (the portable [w64devkit](https://github.com/skeeto/w64devkit
 ```sh
 # Git Bash or w64devkit bash
 ./scripts/build_windows.sh          # build CLI + GUI and run the unit tests
-./scripts/build_windows.sh release # also stage release/windows-x64/ with SHA256SUMS.txt
+./scripts/build_windows.sh release # also stage release/windows-x64/ with SHA256SUMS-win-x64.txt
 W64DEVKIT_BIN=/path/to/w64devkit/bin ./scripts/build_windows.sh
 ```
 
-Outputs: `ipod-shuffle-restore.exe` (console CLI), `iPodShuffleRestore.exe` (Win32 GUI with an
+Outputs: `ipod-shuffle-restore-win-x64-tui.exe` (console CLI), `ipod-shuffle-restore-win-x64-gui.exe` (Win32 GUI with an
 embedded requireAdministrator + Common Controls v6 manifest) and the static copies under
 `release/windows-x64/`. The Windows transport is `src/scsi_windows.c` (SPTI
 `IOCTL_SCSI_PASS_THROUGH_DIRECT`); the GUI is `src/gui_windows.c`, which drives the CLI helper through

@@ -20,7 +20,7 @@ App 通过 Apple 自己的厂商 SCSI 协议直接写入 Bootloader 与 Firmware
 
 - `iPod-Shuffle-Restore-0.1.0.dmg`：图形界面 App（内含命令行 helper）
 - `ipod-shuffle-restore-0.1.0-macos.tar.gz`：仅命令行工具，适合终端用户
-- `ipod-shuffle-restore-0.1.0-windows-x64.zip`（或单独下载 `iPodShuffleRestore.exe` + `ipod-shuffle-restore.exe`）：Windows x64 图形界面与命令行工具
+- `ipod-shuffle-restore-0.1.0-win-x64.zip`：Windows x64 图形界面（`-gui.exe`）+ 命令行（`-tui.exe`）+ 使用说明
 
 系统要求：**macOS 13 及以上**，通用二进制（Apple Silicon / Intel）。
 
@@ -38,9 +38,10 @@ App 通过 Apple 自己的厂商 SCSI 协议直接写入 Bootloader 与 Firmware
 ### Windows x64
 
 Windows 版直接在 [Releases](https://github.com/Hu3yLin/ipod-shuffle-restore/releases/latest) 下载：
-`ipod-shuffle-restore-0.1.0-windows-x64.zip`（推荐，含 GUI + CLI + 使用说明），或单独下载
-`iPodShuffleRestore.exe`（图形界面，双击运行，自动请求管理员权限）与 `ipod-shuffle-restore.exe`
-（命令行工具，两个 exe 需在同一目录）。仓库内副本与完整说明见 [`release/windows-x64/`](release/windows-x64/)。
+`ipod-shuffle-restore-0.1.0-win-x64.zip`（含图形界面 `ipod-shuffle-restore-win-x64-gui.exe`、
+命令行 `ipod-shuffle-restore-win-x64-tui.exe` 与使用说明）及校验值 `SHA256SUMS-win-x64.txt`。
+图形界面双击运行（自动请求管理员权限），两个 exe 需在同一目录。
+仓库内副本与完整说明见 [`release/windows-x64/`](release/windows-x64/)。
 
 Windows 上 Apple 的恢复流程报的是 **1439**（macOS 是 1430），根因与修复方式相同。
 需要**管理员权限**；不要用 Zadig/WinUSB 替换 `05ac:1303` 的驱动。
@@ -232,12 +233,12 @@ ipod-shuffle-restore restore --yes     # 非交互确认（高级用户）
 ```sh
 # Git Bash 或 w64devkit bash
 ./scripts/build_windows.sh          # 构建 CLI + GUI 并跑单元测试
-./scripts/build_windows.sh release # 额外把 exe 与 SHA256SUMS.txt 放到 release/windows-x64/
+./scripts/build_windows.sh release # 额外把 exe 与 SHA256SUMS-win-x64.txt 放到 release/windows-x64/
 # 也可以指定工具链目录：
 W64DEVKIT_BIN=/path/to/w64devkit/bin ./scripts/build_windows.sh
 ```
 
-产物：`ipod-shuffle-restore.exe`（控制台 CLI）、`iPodShuffleRestore.exe`（Win32 GUI，内嵌 UAC 清单和
+产物：`ipod-shuffle-restore-win-x64-tui.exe`（控制台 CLI）、`ipod-shuffle-restore-win-x64-gui.exe`（Win32 GUI，内嵌 UAC 清单和
 Common Controls v6 清单）以及 `release/windows-x64/` 下的静态可执行文件。
 Windows 传输层在 `src/scsi_windows.c`（SPTI `IOCTL_SCSI_PASS_THROUGH_DIRECT`），GUI 在
 `src/gui_windows.c`（通过 `info --json` / `restore --events` 驱动 CLI helper）。

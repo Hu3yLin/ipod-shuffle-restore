@@ -21,8 +21,8 @@ BEGIN
             VALUE "CompanyName", "ipod-shuffle-restore"
             VALUE "FileDescription", "iPod Shuffle Restore (Windows GUI)"
             VALUE "FileVersion", "0.1.0"
-            VALUE "InternalName", "iPodShuffleRestore"
-            VALUE "OriginalFilename", "iPodShuffleRestore.exe"
+            VALUE "InternalName", "ipod-shuffle-restore-win-x64-gui"
+            VALUE "OriginalFilename", "ipod-shuffle-restore-win-x64-gui.exe"
             VALUE "ProductName", "iPod Shuffle Restore"
             VALUE "ProductVersion", "0.1.0"
         END

@@ -11,3 +11,4 @@ assets/AppIcon.iconset/
 # Windows build outputs (the staged copies under release/ are tracked)
 /*.exe
 /tests/*.exe
+/release/*.zip

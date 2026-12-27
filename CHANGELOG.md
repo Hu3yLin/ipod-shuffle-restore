@@ -11,8 +11,8 @@
   DPI 感知布局，通过 `info --json` / `restore --events` 驱动 CLI helper）：设备状态卡、
   两级进度条、实时日志（复制/保存）、可选本地 IPSW、写入期间阻止退出。
 - 新增 Windows 构建：`Makefile.win`、`scripts/build_windows.sh`、`assets/windows/`（清单与资源）。
-- 新增发布目录 `release/windows-x64/`：静态链接的 `iPodShuffleRestore.exe` 与
-  `ipod-shuffle-restore.exe`、使用说明、`SHA256SUMS.txt`。
+- 新增发布目录 `release/windows-x64/`：静态链接的 `ipod-shuffle-restore-win-x64-gui.exe` 与
+  `ipod-shuffle-restore-win-x64-tui.exe`、使用说明、`SHA256SUMS-win-x64.txt`。
 - 文档：补充 Windows 使用路径（Apple Devices 应用 / Microsoft Store 或旧版 iTunes 恢复到报
   **错误 1439**），并在 CLI/GUI 中把 Windows 的报错编号与 macOS 的 1430 区分开。
 - 验证：Windows 上 497 项 mock 断言全部通过；真实 `iPod_134.1.0.1.ipsw` 的 502 项断言

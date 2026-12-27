@@ -4,14 +4,17 @@
 Windows 上 Apple 的恢复流程报 **1439**（macOS 上对应 1430），根因相同；本工具用 Apple 自己的
 厂商 SCSI 命令（CDB `0xC6`）直接写入 Bootloader 与 Firmware，绕过会失败的那一步。
 
-下载即用，**单文件可执行**（静态链接，只依赖系统 DLL，无需安装运行时或驱动）。
+下载 `ipod-shuffle-restore-0.1.0-win-x64.zip` 解压即用，**单文件可执行**（静态链接，只依赖系统 DLL，
+无需安装运行时或驱动）。
 
 ## 压缩包内容
 
 | 文件 | 说明 |
 |---|---|
-| `iPodShuffleRestore.exe` | 图形界面（双击运行，会自动请求管理员权限） |
-| `ipod-shuffle-restore.exe` | 命令行工具（供图形界面调用，也可以单独在管理员终端里用） |
+| `ipod-shuffle-restore-win-x64-gui.exe` | 图形界面（双击运行，会自动请求管理员权限） |
+| `ipod-shuffle-restore-win-x64-tui.exe` | 命令行工具（供图形界面调用，也可以单独在管理员终端里用） |
+| `README.md` | 本说明 |
+| `SHA256SUMS-win-x64.txt` | 两个 exe 的 SHA-256 校验值 |
 
 两个 exe 必须**放在同一目录**。
 
@@ -49,7 +52,7 @@ Windows 上**不需要也不要**用 Zadig / WinUSB 替换 `05ac:1303` 的驱动
 
 ### 2. 运行图形界面
 
-1. 双击 `iPodShuffleRestore.exe`，在 UAC 提示中选“是”。
+1. 双击 `ipod-shuffle-restore-win-x64-gui.exe`，在 UAC 提示中选“是”。
 2. 等待“设备状态”变成 **可以恢复：设备已就绪**（会显示序列号、FamilyID、UpdaterFamilyID、匹配固件包）。
 3. 点 **开始恢复** → 确认。工具会：
    - 从 Apple CDN 下载对应 IPSW（也可点“选择本地 IPSW…”离线指定），并做三级 SHA-256 校验；
@@ -64,12 +67,12 @@ Windows 上**不需要也不要**用 Zadig / WinUSB 替换 `05ac:1303` 的驱动
 ### 3. 命令行（管理员终端）
 
 ```bat
-ipod-shuffle-restore.exe info
-ipod-shuffle-restore.exe info --json
-ipod-shuffle-restore.exe restore --dry-run
-ipod-shuffle-restore.exe restore --yes
-ipod-shuffle-restore.exe restore --ipsw D:\path\iPod_134.1.0.1.ipsw --yes
-ipod-shuffle-restore.exe restore --cache-dir E:\isr-cache --yes
+ipod-shuffle-restore-win-x64-tui.exe info
+ipod-shuffle-restore-win-x64-tui.exe info --json
+ipod-shuffle-restore-win-x64-tui.exe restore --dry-run
+ipod-shuffle-restore-win-x64-tui.exe restore --yes
+ipod-shuffle-restore-win-x64-tui.exe restore --ipsw D:\path\iPod_134.1.0.1.ipsw --yes
+ipod-shuffle-restore-win-x64-tui.exe restore --cache-dir E:\isr-cache --yes
 ```
 
 - `info --quick --json`：只做 USB/SCSI 存在性探测（图形界面每 2.5 秒轮询用）。
