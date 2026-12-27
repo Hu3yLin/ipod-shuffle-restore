@@ -1,2 +1,2 @@
-3f95a7d3195ab21bbfce6e217a7d9692633b16d53001fe03c2b82ccce8663bae  ipod-shuffle-restore-win-x64-gui.exe
+352d0f2fec4703bfeefe2bf738df8dd11a192281e8288abd3a86df2ac8006741  ipod-shuffle-restore-win-x64-gui.exe
 283c99293f041caf3a66c855b71b58d5abadcad55e6afb8eefd98016bda3c63a  ipod-shuffle-restore-win-x64-tui.exe

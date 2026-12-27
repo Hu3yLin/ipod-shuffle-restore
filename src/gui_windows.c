@@ -823,6 +823,15 @@ static void cmd_pick_ipsw(gui *g)
     OPENFILENAMEW ofn;
     wchar_t file[MAX_PATH];
 
+    /* A local IPSW is optional; clicking again clears it and goes back to
+     * the default automatic download. */
+    if (g->ipsw[0]) {
+        g->ipsw[0] = L'\0';
+        set_text(g->lblIpsw, L"固件：自动从 Apple CDN 下载并校验（默认，无需手动选择）");
+        set_text(g->btnIpsw, L"改用本地 IPSW…（可选）");
+        return;
+    }
+
     file[0] = L'\0';
     memset(&ofn, 0, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
@@ -831,14 +840,15 @@ static void cmd_pick_ipsw(gui *g)
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY;
-    ofn.lpstrTitle = L"选择本地 iPod_134.1.0.1.ipsw（可选）";
+    ofn.lpstrTitle = L"选择本地 IPSW（可选，不选则自动从 Apple CDN 下载）";
     if (GetOpenFileNameW(&ofn)) {
         wchar_t buf[600];
 
         wstr_copy(g->ipsw, MAX_PATH, file);
-        _snwprintf(buf, sizeof(buf) / sizeof(buf[0]), L"固件来源：%s", g->ipsw);
+        _snwprintf(buf, sizeof(buf) / sizeof(buf[0]), L"固件：使用本地文件 %s", g->ipsw);
         buf[(sizeof(buf) / sizeof(buf[0])) - 1] = L'\0';
         set_text(g->lblIpsw, buf);
+        set_text(g->btnIpsw, L"改回自动下载");
     }
 }
 
@@ -1014,22 +1024,24 @@ static void create_controls(gui *g)
                               S(110), S(30), IDC_BTNDETECT, g->fontUi);
     g->btnRestore = mk_control(g, L"BUTTON", L"开始恢复", BS_DEFPUSHBUTTON, S(132), S(376),
                                S(130), S(30), IDC_BTNRESTORE, g->fontUi);
-    g->btnIpsw = mk_control(g, L"BUTTON", L"选择本地 IPSW…", BS_PUSHBUTTON, S(268),
-                            S(376), S(150), S(30), IDC_BTNIPSW, g->fontUi);
     g->btnCopy = mk_control(g, L"BUTTON", L"复制日志", BS_PUSHBUTTON, S(536), S(376),
                             S(110), S(30), IDC_BTNCOPY, g->fontUi);
     g->btnSave = mk_control(g, L"BUTTON", L"保存日志…", BS_PUSHBUTTON, S(652), S(376),
                             S(112), S(30), IDC_BTNSAVE, g->fontUi);
 
+    /* Firmware source row: automatic download is the default; picking a local
+     * IPSW is an explicit, optional alternative tucked below the main buttons. */
     g->lblIpsw = mk_control(g, L"STATIC",
-                            L"固件来源：自动下载（Apple CDN，下载后校验 SHA-256）",
-                            SS_LEFT | SS_ENDELLIPSIS, S(16), S(412), S(748), S(18),
+                            L"固件：自动从 Apple CDN 下载并校验（默认，无需手动选择）",
+                            SS_LEFT | SS_ENDELLIPSIS, S(16), S(412), S(520), S(18),
                             IDC_IPSWINFO, g->fontUi);
+    g->btnIpsw = mk_control(g, L"BUTTON", L"改用本地 IPSW…（可选）", BS_PUSHBUTTON, S(548),
+                            S(406), S(216), S(26), IDC_BTNIPSW, g->fontUi);
 
     g->editLog = mk_control(g, L"EDIT", L"",
                             ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL |
                                 WS_BORDER | ES_NOHIDESEL,
-                            S(16), S(434), S(748), S(140), IDC_LOG, g->fontMono);
+                            S(16), S(440), S(748), S(134), IDC_LOG, g->fontMono);
 
     mk_control(g, L"STATIC",
                L"固件不内嵌于本工具；写入前会校验三级 SHA-256。写入期间请勿拔线、勿断电、勿关机。"

@@ -55,7 +55,8 @@ Windows 上**不需要也不要**用 Zadig / WinUSB 替换 `05ac:1303` 的驱动
 1. 双击 `ipod-shuffle-restore-win-x64-gui.exe`，在 UAC 提示中选“是”。
 2. 等待“设备状态”变成 **可以恢复：设备已就绪**（会显示序列号、FamilyID、UpdaterFamilyID、匹配固件包）。
 3. 点 **开始恢复** → 确认。工具会：
-   - 从 Apple CDN 下载对应 IPSW（也可点“选择本地 IPSW…”离线指定），并做三级 SHA-256 校验；
+   - 自动从 Apple CDN 下载对应 IPSW（**默认无需手动选固件**；离线时也可点下方的“改用本地 IPSW…”），
+     并做三级 SHA-256 校验；
    - 写 **Bootloader（type 1）：4096 字节/块 × 33**；
    - 写 **Firmware（type 0）：16384 字节/块 × 178**；
    - `SCSIClose` + `SCSIReset`。
