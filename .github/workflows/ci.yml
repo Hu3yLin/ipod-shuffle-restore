@@ -14,7 +14,9 @@ concurrency:
 jobs:
   macos:
     name: macOS (CLI + app + DMG)
-    runs-on: macos-latest
+    # arm64 macos-latest runners are frequently capacity-starved and time out
+    # while queued; the Intel pool (macOS 15) is reliably available.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
 
