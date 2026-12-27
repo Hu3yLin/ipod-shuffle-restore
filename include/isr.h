@@ -1,18 +1,55 @@
 /*
  * ipod-shuffle-restore - restore firmware on the iPod shuffle 4 (S5L8443)
- * using Apple's vendor SCSI protocol from macOS.
+ * using Apple's vendor SCSI protocol from macOS or Windows.
  *
  * SPDX-License-Identifier: MIT
  */
 #ifndef ISR_H
 #define ISR_H
 
+/*
+ * MinGW defaults to the old msvcrt printf, which does not understand the
+ * C99 length modifiers (%zu, %llu, ...) that the shared sources use. Force
+ * the ANSI-compatible stdio wrappers before any system header is pulled in.
+ */
+#if defined(_WIN32) && defined(__MINGW32__) && !defined(__USE_MINGW_ANSI_STDIO)
+#define __USE_MINGW_ANSI_STDIO 1
+#endif
+
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
+
+/*
+ * GCC's mingw targets check printf-style attributes against the msvcrt
+ * archetype, which rejects %zu. The ANSI wrappers enabled above do support
+ * it, so ask for the gnu_printf archetype there.
+ */
+#if defined(__MINGW32__) && defined(__GNUC__)
+#define ISR_PRINTF_ATTR(a, b) __attribute__((format(gnu_printf, a, b)))
+#elif defined(__GNUC__) || defined(__clang__)
+#define ISR_PRINTF_ATTR(a, b) __attribute__((format(printf, a, b)))
+#else
+#define ISR_PRINTF_ATTR(a, b)
+#endif
+
 #define ISR_VERSION "0.1.0"
+
+/*
+ * Error the Apple restore flow reports when Firmware (type 0) is refused with
+ * MEDIUM ERROR (03/80/00): Finder/iTunes on macOS shows 1430, while the Apple
+ * Devices app / iTunes on Windows shows 1439. Same root cause, same fix.
+ */
+#ifdef _WIN32
+#define ISR_RESTORE_ERROR "1439"
+#else
+#define ISR_RESTORE_ERROR "1430"
+#endif
 
 /* ------------------------------------------------------------------ */
 /* errors                                                             */
@@ -22,18 +59,10 @@ typedef struct {
     char msg[512];
 } isr_err;
 
-void isr_err_set(isr_err *e, const char *fmt, ...)
-#if defined(__GNUC__) || defined(__clang__)
-    __attribute__((format(printf, 2, 3)))
-#endif
-    ;
+void isr_err_set(isr_err *e, const char *fmt, ...) ISR_PRINTF_ATTR(2, 3);
 
 /* Prefix the current message with context ("...: <previous>"). */
-void isr_err_wrap(isr_err *e, const char *fmt, ...)
-#if defined(__GNUC__) || defined(__clang__)
-    __attribute__((format(printf, 2, 3)))
-#endif
-    ;
+void isr_err_wrap(isr_err *e, const char *fmt, ...) ISR_PRINTF_ATTR(2, 3);
 
 /* ------------------------------------------------------------------ */
 /* util                                                               */
@@ -43,13 +72,38 @@ void *xmalloc(size_t n);
 void *xcalloc(size_t n, size_t m);
 char *xstrdup(const char *s);
 
+/* Platform shims used by the shared sources (defined in util.c). */
+#ifdef _WIN32
+#include <direct.h>
+#include <io.h>
+#ifndef R_OK
+#define R_OK 4
+#endif
+#define isr_access _access
+#define isr_unlink _unlink
+#else
+#define isr_access access
+#define isr_unlink unlink
+#endif
+
+/* 1 when this platform needs the user to run the tool with more privileges
+ * than the current process has (Windows: Administrator for SCSI pass-through).
+ * Always 0 on macOS. Diagnostics only. */
+int isr_needs_elevation(void);
+
+#ifdef _WIN32
+/* Formats a Win32 error code as UTF-8 text into `out`. */
+void isr_win_error(unsigned long code, char *out, size_t outsz);
+#endif
+
 /* Reads an entire file into a NUL-terminated buffer. */
 int read_file(const char *path, uint8_t **out, size_t *out_len, isr_err *err);
 int mkdir_p(const char *path);
 char *path_join(const char *a, const char *b);
 const char *default_cache_dir(void);
 
-/* fork/execvp, waits for completion. Returns 0 only on exit status 0. */
+/* Runs a program (fork/execvp on POSIX, CreateProcessW on Windows) and waits
+ * for completion. Returns 0 only on exit status 0. */
 int run_program(char *const argv[], isr_err *err);
 
 /* ------------------------------------------------------------------ */
@@ -91,7 +145,9 @@ int plist_get_u32(const char *xml, const char *key, uint32_t *out);
 int plist_get_bool(const char *xml, const char *key, bool *out);
 
 /* ------------------------------------------------------------------ */
-/* SCSI transport (macOS IOKit SCSITaskUserClient)                    */
+/* SCSI transport                                                    */
+/*   macOS:   IOKit SCSITaskUserClient (scsi_macos.c)                 */
+/*   Windows: SCSI Pass-Through Interface (scsi_windows.c)            */
 /* ------------------------------------------------------------------ */
 
 typedef struct {
@@ -112,7 +168,8 @@ void scsi_set_timeout(uint32_t seconds);
 int scsi_exec(const uint8_t *cdb, int cdb_len, void *buf, uint32_t buf_len, int dir_out,
               scsi_result *res, isr_err *err);
 
-/* Looks for a USB device with the given VID/PID via IOKit. Returns count. */
+/* Looks for a USB device with the given VID/PID (IOKit on macOS, SetupAPI on
+ * Windows). Returns the number of matches; `desc` receives a product name. */
 int scsi_usb_find(uint16_t vid, uint16_t pid, char *desc, size_t descsz);
 
 /* ------------------------------------------------------------------ */

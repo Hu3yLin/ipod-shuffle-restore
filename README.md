@@ -34,6 +34,24 @@ App 通过 Apple 自己的厂商 SCSI 协议直接写入 Bootloader 与 Firmware
    ```
 3. 不需要管理员权限、不需要关闭 SIP，也不需要安装驱动或 iTunes。
 
+### Windows x64
+
+Windows 版的可执行文件直接放在仓库里：[`release/windows-x64/`](release/windows-x64/)（详见
+[release/windows-x64/README.md](release/windows-x64/README.md)）：
+
+- `iPodShuffleRestore.exe`：图形界面（双击运行，自动请求管理员权限）
+- `ipod-shuffle-restore.exe`：命令行工具（两个 exe 需在同一目录）
+
+Windows 上 Apple 的恢复流程报的是 **1439**（macOS 是 1430），根因与修复方式相同。
+需要**管理员权限**；不要用 Zadig/WinUSB 替换 `05ac:1303` 的驱动。
+
+进入 WTF/SCSI 模式（`05ac:1303`）的推荐做法：从 Microsoft Store 安装 **Apple Devices** 应用，
+插入 iPod 后按提示安装 **iPod Support** 组件，走一次恢复流程直到报**错误 1439**；
+或使用旧版 iTunes 走一次恢复到报错。报错后不要拔线，直接运行本工具。
+
+> Windows 写入路径（SPTI）已实现并通过协议层测试，但**尚未在 Windows 真机上完成写入验证**，详见
+> [docs/WINDOWS_PORT.md](docs/WINDOWS_PORT.md)。
+
 ---
 
 ## 支持范围（重要声明）
@@ -42,9 +60,10 @@ App 通过 Apple 自己的厂商 SCSI 协议直接写入 Bootloader 与 Firmware
 |---|---|
 | 设备型号 | **仅 iPod shuffle 4（A1373，FamilyID 133）**。其他 iPod / iPhone 一律拒绝写入 |
 | 固件家族（UpdaterFamilyID） | **134（1.0.1）已实机验证**；135（1.0.2）、136（1.0.3）会按设备自报家族自动匹配，但**尚未在真机验证**，风险自负 |
-| 设备模式 | 需要 WTF/SCSI 模式（USB `05ac:1303`）。DFU 模式（`05ac:1233`）需先让 Finder/iTunes 走一次恢复到报 1430 |
+| 设备模式 | 需要 WTF/SCSI 模式（USB `05ac:1303`）。DFU 模式（`05ac:1233`）需先走一次 Apple 恢复到报错：macOS 为 1430，Windows 为 1439 |
 | 实测环境 | macOS 27.0.1（26A434，Apple Silicon），iPod shuffle 4 2GB，UpdaterFamilyID 134，固件 1.0.1 |
 | 实测结果 | 写 Bootloader 33×4096 字节 + Firmware 178×16384 字节 + reset 全部成功，设备恢复正常启动与挂载 |
+| Windows 版 | CLI + 图形界面已实现（MinGW-w64 静态构建，无外部依赖）；协议层测试全绿，**真机写入未验证** |
 
 **免责声明**
 
@@ -206,6 +225,23 @@ ipod-shuffle-restore restore --yes     # 非交互确认（高级用户）
 `--chunk1 N` / `--chunk0 N`（默认 4096 / 16384，实测值，非必要不要改）、
 `--events`（给 GUI 输出 `ISR_EVENT {...}` 进度事件）。
 
+### 在 Windows 上构建
+
+需要 MinGW-w64（推荐便携版 [w64devkit](https://github.com/skeeto/w64devkit)，解压即用，无需管理员）。
+
+```sh
+# Git Bash 或 w64devkit bash
+./scripts/build_windows.sh          # 构建 CLI + GUI 并跑单元测试
+./scripts/build_windows.sh release # 额外把 exe 与 SHA256SUMS.txt 放到 release/windows-x64/
+# 也可以指定工具链目录：
+W64DEVKIT_BIN=/path/to/w64devkit/bin ./scripts/build_windows.sh
+```
+
+产物：`ipod-shuffle-restore.exe`（控制台 CLI）、`iPodShuffleRestore.exe`（Win32 GUI，内嵌 UAC 清单和
+Common Controls v6 清单）以及 `release/windows-x64/` 下的静态可执行文件。
+Windows 传输层在 `src/scsi_windows.c`（SPTI `IOCTL_SCSI_PASS_THROUGH_DIRECT`），GUI 在
+`src/gui_windows.c`（通过 `info --json` / `restore --events` 驱动 CLI helper）。
+
 ---
 
 ## 测试与验证
@@ -222,19 +258,26 @@ ipod-shuffle-restore restore --yes     # 非交互确认（高级用户）
 - 实机记录（2026-12-20）：iPod shuffle 4，2GB，UpdaterFamilyID 134，固件 1.0.1 上，
   先写 Bootloader 33 块全部成功，再写 Firmware 178 块全部成功，reset 后设备重新以 `IPOD` 卷挂载、正常播放。
   （README 截图为演示数据，序列号已脱敏。）
+- Windows（GCC 16.2 / w64devkit，x86-64）：`scripts/build_windows.sh` 构建通过，
+  `tests/test_core.exe` **497 项全部通过**；用真实 `iPod_134.1.0.1.ipsw` 跑 `test-full`
+  **502 项全部通过**（含经 `curl.exe` 自动下载、SHA-256 校验、解包校验）。
+  真机写入仍未在 Windows 上验证，详见 `docs/WINDOWS_PORT.md`。
 
 ## 目录结构
 
 ```
 app/            SwiftUI 界面源码与 Info.plist
-src/            C 核心：SCSI/IOKit、协议、IPSW 下载解包校验、CLI
+src/            C 核心：SCSI 传输（scsi_macos.c / scsi_windows.c）、协议、IPSW 下载解包校验、CLI、
+                gui_windows.c（Win32 GUI）
 include/        isr.h 与 puff.h（zlib license）
-docs/           PROTOCOL.md 与界面截图
+docs/           PROTOCOL.md、WINDOWS_PORT.md 与界面截图
 tests/          单元测试与 fixture
-scripts/        build_app.sh（打包 DMG）、make_icon.py（生成图标）
-assets/         AppIcon.icns
+scripts/        build_app.sh（DMG 打包）、build_windows.sh（Windows 构建）、make_icon.py
+assets/         AppIcon.icns、windows/（UAC 清单、资源脚本）
+release/        windows-x64/：可直接运行的 Windows 可执行文件与使用说明
 .github/        CI workflow
-Makefile
+Makefile        macOS 构建
+Makefile.win    Windows 构建（MinGW-w64）
 ```
 
 ## 致谢 / 参考

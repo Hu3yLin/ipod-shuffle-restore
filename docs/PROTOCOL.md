@@ -15,7 +15,7 @@
 | 写入通道 | Apple 厂商 SCSI CDB `0xC6`（`iPodUpdater.framework` 中的 `ShroudedPod`） |
 | 需要写入的对象 | `Bootloader.rb3`（type 1）与 `Firmware.MSE`（type 0） |
 | 本次成功参数 | Bootloader：**4096 字节/块 × 33**；Firmware：**16384 字节/块 × 178**；随后 reset |
-| 1430 的直接原因 | 写 **Firmware(type 0)** 时若按 **4096 字节/块** 发送，写到偏移 `0xC000` 处设备返回 `MEDIUM ERROR (03/80/00)`；Apple 恢复流程内部返回 30，界面显示 1400+30=**1430** |
+| 1430 的直接原因 | 写 **Firmware(type 0)** 时若按 **4096 字节/块** 发送，写到偏移 `0xC000` 处设备返回 `MEDIUM ERROR (03/80/00)`；Apple 恢复流程内部返回 30，界面显示 1400+30=**1430**（macOS）；Windows 上 Apple Devices / iTunes 报同一错误的编号是 **1439** |
 | 为什么 Finder 恢复不行 | 除了上面的块大小问题，macOS 27 的 DFU 反查表里没有 iPod 条目（无 Option 自动恢复会以 1641 死在开始前）；按住 Option 手动选 ipsw 可把 WTF 传上去并把 Bootloader 写到 100%，随后仍会在 type 0 处 1430 |
 
 ---
@@ -261,7 +261,8 @@ VPD 页格式参考了 libgpod / RockWheel 等开源实现的公开文档与代�
   自动匹配并会在界面标注「未实机验证」，风险自负。
 - **DFU → WTF 上传**：工具不负责上传 `WTF.x1233.RELEASE.dfu`（146579 字节），
   需要由 Finder/iTunes 完成这一步。这样做是为了保证只使用已实测成功的写入路径。
-- **Windows / Linux**：暂不支持（Windows 的驱动/独占问题是主要障碍）。
+- **Windows / Linux**：Windows 已提供 CLI + GUI（`release/windows-x64/`，SPTI 传输层），但**真机写入尚未验证**，详见 [`WINDOWS_PORT.md`](WINDOWS_PORT.md)；Linux 暂不支持。
+- **Windows 的对应报错是 1439**：根因与修复方式与 macOS 的 1430 相同，仅 Apple 恢复应用的错误编号不同。
 - **未公证**：App 是 ad-hoc 签名，首次打开需右键「打开」或在系统设置中允许。
 
 ---

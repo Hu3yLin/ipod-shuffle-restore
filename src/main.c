@@ -9,7 +9,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <io.h>
+#include <windows.h>
+static int isr_isatty(FILE *f)
+{
+    return f && _isatty(_fileno(f)) != 0;
+}
+#else
 #include <unistd.h>
+static int isr_isatty(FILE *f)
+{
+    return f && isatty(fileno(f)) != 0;
+}
+#endif
 
 /* ------------------------------------------------------------------ */
 /* globals / options                                                  */
@@ -213,19 +226,41 @@ static void print_no_device_help(const presence *p)
         printf("    (%s)\n", p->dfu_desc[0] ? p->dfu_desc : "DFU device");
 
     printf("\nChecklist:\n");
+    if (isr_needs_elevation() && (p->usb1303 > 0 || p->dfu_present)) {
+        printf("  * This process is not elevated. On Windows the SCSI flash interface\n"
+               "    can only be opened as Administrator: open an administrator\n"
+               "    terminal (or right-click the GUI and choose 'Run as\n"
+               "    administrator') and run the tool again.\n");
+    }
     if (p->dfu_present) {
+#ifdef _WIN32
+        printf("  * The iPod is in DFU mode. This flasher needs WTF/SCSI mode (PID 1303).\n"
+               "    On Windows: install the Apple Devices app from the Microsoft Store,\n"
+               "    plug in the iPod, accept the iPod Support component install, and run\n"
+               "    a restore until it fails with error " ISR_RESTORE_ERROR ". (Older iTunes\n"
+               "    works too: restore the iPod with the matching IPSW until the error\n"
+               "    appears.) Then run this tool again without unplugging the iPod.\n");
+#else
         printf("  * The iPod is in DFU mode. This flasher needs WTF/SCSI mode (PID 1303).\n"
                "    Let Finder/iTunes start a restore with the matching IPSW (on Finder:\n"
-               "    Option-click Restore) and wait until it fails with error 1430.\n"
+               "    Option-click Restore) and wait until it fails with error "
+               ISR_RESTORE_ERROR ".\n"
                "    Then run this tool again without unplugging the iPod.\n");
+#endif
     } else if (p->usb1303 > 0) {
         printf("  * An iPod USB device is present but its SCSI flash interface is not.\n"
                "    If the iPod cannot boot, unplug it, wait 5 seconds and plug it back\n"
                "    in firmly, or try another USB port.\n");
     } else {
+#ifdef _WIN32
+        printf("  * Connect the iPod shuffle 4 with a data-capable cable (the stock\n"
+               "    3.5 mm -> USB cable) to a USB port. If detection fails, try another\n"
+               "    USB port or cable. Charge the iPod for 20 minutes if it is empty.\n");
+#else
         printf("  * Connect the iPod shuffle 4 with a data-capable cable (the stock\n"
                "    3.5 mm -> USB cable) to a Mac USB port. If detection fails, try another\n"
                "    USB port or cable. Charge the iPod for 20 minutes if it is empty.\n");
+#endif
         printf("  * This tool only supports the iPod shuffle 4 (A1373).\n");
     }
 }
@@ -349,9 +384,14 @@ static int cmd_info(options *o)
         if (o->json) {
             snprintf(message, sizeof(message), "%s",
                      p.dfu_present
-                         ? "Device is in DFU mode (05ac:1233). Let Finder/iTunes upload WTF until error 1430, then retry."
-                         : (p.usb1303 > 0 ? "iPod USB device present, but no SCSI flash interface was found."
-                                          : "No supported iPod was found."));
+                         ? "Device is in DFU mode (05ac:1233). Run an Apple restore on this "
+                           "iPod until error " ISR_RESTORE_ERROR " appears, then retry without "
+                           "unplugging."
+                         : (p.usb1303 > 0
+                                ? (isr_needs_elevation()
+                                       ? "iPod USB device present, but no SCSI flash interface was found: run this tool as Administrator."
+                                       : "iPod USB device present, but no SCSI flash interface was found.")
+                                : "No supported iPod was found."));
             print_info_json(NULL, &(support_info){0}, o->device_index, &p, state, message);
             return 0;
         }
@@ -422,7 +462,7 @@ static void cli_progress(void *ctx, int type, uint32_t done, uint32_t total,
         fflush(stdout);
         return;
     }
-    if (!isatty(STDOUT_FILENO))
+    if (!isr_isatty(stdout))
         return;
     printf("\r  %-10s %3u/%3u chunks  %5.1f%%", step, done, total,
            total ? 100.0 * (double)done / (double)total : 0.0);
@@ -461,8 +501,15 @@ static int fail_current(const isr_err *err, int code)
             "  - Keep the USB connection stable; if writing fails, try another USB port or cable.\n"
             "  - Do not unplug the iPod while it is being written.\n"
             "  - If writing failed, unplug the iPod, wait 5 seconds, plug it back in and retry.\n"
+#ifdef _WIN32
+            "  - If the iPod is now in DFU mode (05ac:1233), run an Apple restore (Apple\n"
+            "    Devices app from the Microsoft Store, or an older iTunes) with the\n"
+            "    matching IPSW until error " ISR_RESTORE_ERROR " appears, then run restore again\n"
+            "    without unplugging the iPod.\n");
+#else
             "  - If the iPod is now in DFU mode (05ac:1233), let Finder/iTunes start a\n"
-            "    restore with the matching IPSW until error 1430, then run restore again.\n");
+            "    restore with the matching IPSW until error " ISR_RESTORE_ERROR ", then run restore again.\n");
+#endif
     fflush(stderr);
     return code;
 }
@@ -600,7 +647,7 @@ static int cmd_restore(options *o)
     }
 
     if (!o->assume_yes) {
-        if (!isatty(STDIN_FILENO)) {
+        if (!isr_isatty(stdin)) {
             isr_err e;
             isr_err_set(&e, "refusing to write without confirmation; pass --yes in non-interactive use");
             fw_payload_free(&payload);
@@ -698,7 +745,7 @@ static void usage(FILE *f)
         "\n"
         "RESTORE OPTIONS\n"
         "  --ipsw PATH       Use a local, unmodified Apple IPSW instead of downloading\n"
-        "  --cache-dir DIR   Cache directory (default ~/Library/Caches/ipod-shuffle-restore)\n"
+        "  --cache-dir DIR   Cache directory (default: platform cache dir)\n"
         "  --chunk1 N        Bootloader chunk size in bytes (default 4096, validated)\n"
         "  --chunk0 N        Firmware chunk size in bytes (default 16384, validated)\n"
         "  --dry-run         Probe, obtain and verify firmware, print the plan; write nothing\n"
@@ -713,6 +760,10 @@ static void usage(FILE *f)
         "NOTES\n"
         "  - The iPod must be in WTF/SCSI mode (USB PID 1303), not DFU mode (PID 1233).\n"
         "  - Use a reliable USB port and a data-capable cable (try another port if needed).\n"
+#ifdef _WIN32
+        "  - Windows: run from an elevated (Administrator) prompt; close iTunes and\n"
+        "    Explorer windows for the iPod. Do not replace the 1303 driver with WinUSB.\n"
+#endif
         "  - Apple's firmware is downloaded from Apple's CDN, never bundled.\n"
         "  - This is an unofficial tool, not affiliated with Apple. Use at your own risk.\n",
         ISR_VERSION);
@@ -759,6 +810,9 @@ int main(int argc, char **argv)
     const char *val = NULL;
     int i, r;
 
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+#endif
     memset(&o, 0, sizeof(o));
     o.device_index = 0;
     o.timeout_sec = 60;

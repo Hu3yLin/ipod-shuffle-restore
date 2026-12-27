@@ -7,3 +7,7 @@ dist/
 *.ipsw
 assets/AppIcon.iconset/
 *.dSYM/
+
+# Windows build outputs (the staged copies under release/ are tracked)
+/*.exe
+/tests/*.exe

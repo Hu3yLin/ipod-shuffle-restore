@@ -7,6 +7,25 @@
 > **状态说明**：macOS 版已在真机（iPod shuffle 4，2GB，UpdaterFamilyID 134，固件 1.0.1）上验证通过；
 > Windows 版**尚未有实测通过的实现**。本文件是移植说明和避坑清单，不是“已验证结论”。
 > Windows 端请保持本仓库的安全门槛，不要把未验证的路径标成“已支持”。
+>
+> **实现进度（已完成的代码部分）**：
+>
+> | 内容 | 位置 | 状态 |
+> |---|---|---|
+> | SPTI 传输层（6 个 `scsi_*` 函数） | `src/scsi_windows.c` | 已实现、已编译，**未真机验证** |
+> | 平台适配（`CreateProcessW`/`mkdir_p`/`isatty`/缓存目录） | `src/util.c`、`src/main.c`、`src/ipsw.c` | 已实现 |
+> | Windows CLI（`info`/`restore`/`--json`/`--events`） | `src/main.c` + `src/scsi_windows.c` | 已构建 |
+> | Windows 图形界面（Win32，调用 CLI helper） | `src/gui_windows.c` | 已构建并做过界面/协议烟雾测试 |
+> | 构建脚本 | `Makefile.win`、`scripts/build_windows.sh` | 可用（MinGW-w64 / w64devkit） |
+> | 发布产物 | `release/windows-x64/`（静态 exe + 说明 + SHA256SUMS） | 已生成 |
+>
+> 已跑通的验证（GCC 16.2 / w64devkit，x86-64）：
+> - `tests/test_core.exe`：497 项 mock 断言全部通过；
+> - `test-full` + 真实 `iPod_134.1.0.1.ipsw`：502 项断言全部通过（含 `curl.exe` 自动下载、三级 SHA-256 校验）；
+> - GUI 启动、轮询 `info --quick --json`、DPI 缩放布局均已实机（本机）检查；
+> - **尚未完成**：在 Windows 真机上连 iPod 做 `info` 只读验证与一次完整写入（见 §7）。
+>
+> 注意：Windows 上 Apple 的恢复流程报的是 **错误 1439**（macOS 是 1430），根因与修复方式相同。
 
 ---
 
@@ -233,6 +252,15 @@ ipod-shuffle-restore.exe restore --yes --events
 
 ---
 
+### 推荐进入 WTF/SCSI 模式的方式（Windows）
+
+1. 从 **Microsoft Store 安装 Apple Devices 应用**；插入 iPod，按提示完成 **iPod Support** 组件安装；
+   走一次恢复流程，直到界面报错 **1439**。
+2. 或使用 **旧版本 iTunes** 做一次恢复，直到报错 **1439**。
+
+无论哪种方式：**报错后不要拔线**，设备就停在 WTF/SCSI 模式（`05ac:1303`），此时直接运行本工具。
+Windows 上**不要**用 WinUSB/Zadig 替换 `05ac:1303` 的驱动，否则 SCSI 通道会消失。
+
 ## 6. DFU（`05ac:1233`）与 WTF 上传：本工具不负责
 
 这是 Mac 版刻意留下的边界，Windows 版也应明确说明：
@@ -241,6 +269,8 @@ ipod-shuffle-restore.exe restore --yes --events
   Bootloader/Firmware 仍不完整，设备可能回到 DFU `05ac:1233`。
 - 从 DFU 到 WTF 这一步在 Mac 版未实现；用户可以用 **iTunes** 选择对应 ipsw 开始恢复，
   等它报 **1430** 后设备会停在 WTF/SCSI 模式（1303），此时不要拔线，直接运行本工具/点重新检测。
+  在 Windows 上对应的是 **Microsoft Store 的 Apple Devices 应用**（按提示安装 iPod Support 组件）
+  或**旧版 iTunes**，走一次恢复到报 **1439**，效果相同。
 - 另一条已知思路（此前的 Windows 研究记录，不是本工具已验证路径）：用 `dfu-util` 上传
   Apple 的 `WTF.x1233.RELEASE.dfu`（145481 字节恢复包内，146579 字节镜像）后设备进入 SCSI 模式；
   若要在 Windows 版里实现，需要单独处理 DFU 驱动（WinUSB/Zadig 绑定 `05ac:1233`）与
@@ -251,14 +281,16 @@ ipod-shuffle-restore.exe restore --yes --events
 
 ## 7. 验收标准（完成定义）
 
-- [ ] `make test` 等价的 mock 断言在 Windows 编译通过并全部成功；
+- [x] `make test` 等价的 mock 断言在 Windows 编译通过并全部成功（`scripts/build_windows.sh`，497 项）；
+- [x] `fw_prepare` 走真实 IPSW（含 `curl.exe` 下载）的 502 项断言通过；
+- [x] Windows CLI 与 GUI 可构建为静态单文件 exe，产物在 `release/windows-x64/`；
 - [ ] `info --json` 在真机（WTF/SCSI 模式）上正确返回设备身份与家族；
 - [ ] `restore --dry-run` 完整校验 IPSW 并打印 33×4096 / 178×16384 计划；
 - [ ] 在 134 家族真机上完成一次写入：日志记录 Bootloader 33/33、Firmware 178/178、reset；
       拔插后设备正常以 `IPOD` 挂载；
 - [ ] 失败路径处理正确（type 0 失败时报告块号与偏移、`03/80/00`、不继续 reset、给出排查建议）；
-- [ ] 安全门槛全部保留（FamilyID/UpdaterFamilyID/WillFlash/三级 SHA-256），错误信息清晰；
-- [ ] README 明确标注 Windows 版的验证状态与未验证项（135/136、DFU 上传）。
+- [x] 安全门槛全部保留（FamilyID/UpdaterFamilyID/WillFlash/三级 SHA-256），错误信息清晰；
+- [x] README 明确标注 Windows 版的验证状态与未验证项（135/136、DFU 上传、SPTI 真机写入）。
 
 ---
 
@@ -266,6 +298,10 @@ ipod-shuffle-restore.exe restore --yes --events
 
 - 协议/实测数据：[`docs/PROTOCOL.md`](PROTOCOL.md)
 - macOS 传输层参照：[`src/scsi_macos.c`](../src/scsi_macos.c)
+- Windows 传输层：[`src/scsi_windows.c`](../src/scsi_windows.c)
+- Windows 图形界面：[`src/gui_windows.c`](../src/gui_windows.c)
+- Windows 构建：[`Makefile.win`](../Makefile.win)、[`scripts/build_windows.sh`](../scripts/build_windows.sh)
+- Windows 发布产物与说明：[`release/windows-x64/`](../release/windows-x64/)
 - 协议与流写入：[`src/s5l.c`](../src/s5l.c)
 - 固件目录/下载/校验：[`src/ipsw.c`](../src/ipsw.c)
 - 公共接口：[`include/isr.h`](../include/isr.h)

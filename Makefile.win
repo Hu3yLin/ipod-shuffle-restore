@@ -1,0 +1,73 @@
+# Windows build (MinGW-w64 / w64devkit).
+#
+#   make -f Makefile.win            build CLI, GUI and run the mock tests
+#   make -f Makefile.win release    also stage release/windows-x64/
+#   make -f Makefile.win clean
+#
+# In Git Bash the wrapper scripts/build_windows.sh locates a compiler first.
+#
+# SPDX-License-Identifier: MIT
+
+CC ?= gcc
+WINDRES ?= windres
+CFLAGS ?= -O2 -g -Wall -Wextra -Wpedantic -std=c11
+CPPFLAGS += -Iinclude
+# Single-file executables: no libgcc / winpthread DLLs needed.
+LDFLAGS ?= -static
+STRIP ?= strip
+
+BIN = ipod-shuffle-restore.exe
+GUIBIN = iPodShuffleRestore.exe
+TEST_BIN = tests/test_core.exe
+BUILD = build/win64
+RELEASE = release/windows-x64
+
+CORE_SRC = src/s5l.c src/zip.c src/inflate.c src/sha256.c src/crc32.c \
+           src/plist.c src/ipsw.c src/util.c
+CLI_SRC = src/main.c src/scsi_windows.c $(CORE_SRC)
+CLI_LIBS = -lsetupapi
+GUI_LIBS = -lcomctl32 -lcomdlg32 -lole32
+
+GUI_RES = $(BUILD)/gui.res
+CLI_RES = $(BUILD)/cli.res
+
+.PHONY: all cli gui test release clean
+
+all: cli gui test
+
+cli: $(BIN)
+
+$(BUILD):
+	@mkdir -p $(BUILD)
+
+$(GUI_RES): assets/windows/gui.rc assets/windows/app.manifest | $(BUILD)
+	$(WINDRES) -I assets/windows $< -O coff -o $@
+
+$(CLI_RES): assets/windows/cli.rc | $(BUILD)
+	$(WINDRES) -I assets/windows $< -O coff -o $@
+
+$(BIN): $(CLI_SRC) $(CLI_RES) include/isr.h
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(CLI_SRC) $(CLI_RES) $(CLI_LIBS) $(LDFLAGS)
+
+gui: $(GUIBIN)
+
+$(GUIBIN): src/gui_windows.c $(GUI_RES) include/isr.h
+	$(CC) $(CFLAGS) $(CPPFLAGS) -municode -mwindows -o $@ src/gui_windows.c $(GUI_RES) \
+		$(GUI_LIBS) $(LDFLAGS)
+
+$(TEST_BIN): tests/test_core.c $(CORE_SRC) include/isr.h
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ tests/test_core.c $(CORE_SRC) $(LDFLAGS)
+
+test: $(TEST_BIN)
+	./$(TEST_BIN) tests/fixtures/sample.zip
+
+# Stage the downloadable Windows executables under release/windows-x64/.
+release: all
+	@mkdir -p $(RELEASE)
+	cp -f $(BIN) $(GUIBIN) $(RELEASE)/
+	(cd $(RELEASE) && sha256sum $(BIN) $(GUIBIN) > SHA256SUMS.txt)
+	@echo "Staged $(RELEASE)/"
+
+clean:
+	rm -f $(BIN) $(GUIBIN) $(TEST_BIN)
+	rm -rf $(BUILD)

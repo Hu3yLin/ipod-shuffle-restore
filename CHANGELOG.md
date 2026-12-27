@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.0 — Windows x64 移植（2026-12-27）
+
+- 新增 Windows SPTI 传输层 `src/scsi_windows.c`（`IOCTL_SCSI_PASS_THROUGH_DIRECT`）：
+  `PhysicalDrive` 枚举 + INQUIRY 识别 Apple iPod、SetupAPI 枚举 DFU/USB 设备、管理员权限检查。
+- `src/util.c` / `src/main.c` / `src/ipsw.c` 新增 Windows 平台适配：
+  `CreateProcessW` 启动 `curl.exe`、`_mkdir` 递归建目录、`%LOCALAPPDATA%\ipod-shuffle-restore` 缓存、
+  `isatty` 与 UTF-8 控制台输出。
+- 新增 Win32 图形界面 `src/gui_windows.c`（内嵌 requireAdministrator + Common Controls v6 清单，
+  DPI 感知布局，通过 `info --json` / `restore --events` 驱动 CLI helper）：设备状态卡、
+  两级进度条、实时日志（复制/保存）、可选本地 IPSW、写入期间阻止退出。
+- 新增 Windows 构建：`Makefile.win`、`scripts/build_windows.sh`、`assets/windows/`（清单与资源）。
+- 新增发布目录 `release/windows-x64/`：静态链接的 `iPodShuffleRestore.exe` 与
+  `ipod-shuffle-restore.exe`、使用说明、`SHA256SUMS.txt`。
+- 文档：补充 Windows 使用路径（Apple Devices 应用 / Microsoft Store 或旧版 iTunes 恢复到报
+  **错误 1439**），并在 CLI/GUI 中把 Windows 的报错编号与 macOS 的 1430 区分开。
+- 验证：Windows 上 497 项 mock 断言全部通过；真实 `iPod_134.1.0.1.ipsw` 的 502 项断言
+  （含 `curl.exe` 自动下载）全部通过。**SPTI 真机写入仍未验证**。
+
 ## 0.1.0 — 2026-12-27
 
 首个公开版本。

@@ -1,0 +1,2 @@
+0542b797e222cbb4b33b7372f78e32530e555ec02dd5bef6d518882fd0ae31ca  ipod-shuffle-restore.exe
+d1106de5aa697bad01943eebb556fc208c9253982b050a897fe0d8a2851ab560  iPodShuffleRestore.exe

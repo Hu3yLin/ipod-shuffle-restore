@@ -35,6 +35,24 @@ Install:
    ```
 3. No admin password, no SIP changes, no drivers and no iTunes are required.
 
+### Windows x64
+
+The Windows executables live in [`release/windows-x64/`](release/windows-x64/) (see
+[release/windows-x64/README.md](release/windows-x64/README.md)):
+
+- `iPodShuffleRestore.exe` — GUI (double-click; requests Administrator via its manifest)
+- `ipod-shuffle-restore.exe` — CLI helper (keep both exes in the same folder)
+
+On Windows the Apple restore flow reports **error 1439** instead of 1430; same root cause, same fix.
+Administrator rights are required, and you must **not** replace the `05ac:1303` driver with WinUSB/Zadig.
+
+To reach WTF/SCSI mode (`05ac:1303`), install the **Apple Devices** app from the Microsoft Store,
+plug in the iPod, accept the **iPod Support** component install and run a restore until it fails with
+**error 1439**; an older iTunes restore works too. Do not unplug the iPod, then run this tool.
+
+> The Windows transport (SPTI) is implemented and covered by the mock tests, but has **not yet been
+> validated by a real write on Windows hardware**. See [docs/WINDOWS_PORT.md](docs/WINDOWS_PORT.md).
+
 ---
 
 ## Supported devices (important)
@@ -43,9 +61,10 @@ Install:
 |---|---|
 | Model | **iPod shuffle 4 only (A1373, FamilyID 133)**. Every other iPod/iPhone is refused |
 | Firmware family (UpdaterFamilyID) | **134 (1.0.1) is validated on real hardware**; 135 (1.0.2) and 136 (1.0.3) are auto-detected and matched, but **untested on hardware** — use at your own risk |
-| Device mode | WTF/SCSI mode (USB `05ac:1303`). In DFU mode (`05ac:1233`), first let Finder/iTunes start a restore until it fails with 1430 |
+| Device mode | WTF/SCSI mode (USB `05ac:1303`). In DFU mode (`05ac:1233`), first run an Apple restore until it fails: 1430 on macOS, 1439 on Windows |
 | Tested environment | macOS 27.0.1 (26A434, Apple Silicon), iPod shuffle 4 2GB, UpdaterFamilyID 134, firmware 1.0.1 |
 | Tested result | Bootloader 33×4096 bytes + Firmware 178×16384 bytes + reset all succeeded; device boots and mounts again |
+| Windows build | CLI + GUI implemented (static MinGW-w64 build, no external runtime); protocol tests green, **real-hardware write not yet validated** |
 
 **Disclaimer**
 
@@ -208,6 +227,23 @@ Options: `--ipsw PATH` (use a local unmodified Apple IPSW), `--cache-dir DIR`,
 `--chunk1 N` / `--chunk0 N` (defaults 4096 / 16384 — the validated values), `--events` (machine-readable
 `ISR_EVENT {...}` progress lines for the GUI).
 
+### Building on Windows
+
+Requires MinGW-w64 (the portable [w64devkit](https://github.com/skeeto/w64devkit) works without admin).
+
+```sh
+# Git Bash or w64devkit bash
+./scripts/build_windows.sh          # build CLI + GUI and run the unit tests
+./scripts/build_windows.sh release # also stage release/windows-x64/ with SHA256SUMS.txt
+W64DEVKIT_BIN=/path/to/w64devkit/bin ./scripts/build_windows.sh
+```
+
+Outputs: `ipod-shuffle-restore.exe` (console CLI), `iPodShuffleRestore.exe` (Win32 GUI with an
+embedded requireAdministrator + Common Controls v6 manifest) and the static copies under
+`release/windows-x64/`. The Windows transport is `src/scsi_windows.c` (SPTI
+`IOCTL_SCSI_PASS_THROUGH_DIRECT`); the GUI is `src/gui_windows.c`, which drives the CLI helper through
+`info --json` and `restore --events`.
+
 ---
 
 ## Tests and validation
@@ -222,19 +258,26 @@ Options: `--ipsw PATH` (use a local unmodified Apple IPSW), `--cache-dir DIR`,
 - Real hardware (2026-12-20): iPod shuffle 4, 2 GB, UpdaterFamilyID 134, firmware 1.0.1 — Bootloader 33 chunks,
   Firmware 178 chunks, reset; the device mounted as `IPOD` and played normally again.
   (Screenshots use a redacted demo serial.)
+- Windows (GCC 16.2 / w64devkit, x86-64): `scripts/build_windows.sh` builds cleanly and
+  `tests/test_core.exe` passes **497 assertions**; `test-full` against the real `iPod_134.1.0.1.ipsw`
+  passes **502 assertions** (including download via `curl.exe`, SHA-256 and extraction checks).
+  A real-hardware write on Windows is still unverified — see `docs/WINDOWS_PORT.md`.
 
 ## Layout
 
 ```
 app/            SwiftUI UI sources and Info.plist
-src/            C core: IOKit SCSI transport, protocol, IPSW download/extract/verify, CLI
+src/            C core: SCSI transports (scsi_macos.c / scsi_windows.c), protocol, IPSW download/extract/verify,
+                CLI, gui_windows.c (Win32 GUI)
 include/        isr.h and puff.h (zlib license)
-docs/           PROTOCOL.md and UI screenshots
+docs/           PROTOCOL.md, WINDOWS_PORT.md and UI screenshots
 tests/          unit tests and fixtures
-scripts/        build_app.sh (DMG packaging), make_icon.py (icon generator)
-assets/         AppIcon.icns
+scripts/        build_app.sh (DMG packaging), build_windows.sh (Windows build), make_icon.py
+assets/         AppIcon.icns, windows/ (UAC manifest, resource scripts)
+release/        windows-x64/: ready-to-run Windows executables and usage notes
 .github/        CI workflow
-Makefile
+Makefile        macOS build
+Makefile.win    Windows build (MinGW-w64)
 ```
 
 ## Credits

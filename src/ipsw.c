@@ -14,7 +14,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
 #include <unistd.h>
+#endif
 
 static const fw_entry catalog[] = {
     {
@@ -101,7 +103,7 @@ static int download_file(const char *url, const char *dest, isr_err *err)
         isr_err_set(err, "cache path is too long: %s", dest);
         return -1;
     }
-    unlink(tmp);
+    isr_unlink(tmp);
 
     printf("Downloading %s\n", url);
     fflush(stdout);
@@ -121,12 +123,16 @@ static int download_file(const char *url, const char *dest, isr_err *err)
 
     if (run_program(argv, err) != 0) {
         isr_err_wrap(err, "download failed (curl)");
-        unlink(tmp);
+        isr_unlink(tmp);
         return -1;
     }
+#ifdef _WIN32
+    /* rename() on Windows refuses to overwrite an existing file. */
+    remove(dest);
+#endif
     if (rename(tmp, dest) != 0) {
         isr_err_set(err, "cannot move downloaded file to %s: %s", dest, strerror(errno));
-        unlink(tmp);
+        isr_unlink(tmp);
         return -1;
     }
     return 0;
@@ -175,7 +181,7 @@ int fw_prepare(const fw_entry *fw, const char *ipsw_override, const char *cache_
             isr_err_set(err, "IPSW path is too long");
             return -1;
         }
-        if (access(path, R_OK) != 0) {
+        if (isr_access(path, R_OK) != 0) {
             isr_err_set(err, "cannot read IPSW %s: %s", path, strerror(errno));
             return -1;
         }
@@ -190,7 +196,7 @@ int fw_prepare(const fw_entry *fw, const char *ipsw_override, const char *cache_
             isr_err_set(err, "cache path is too long");
             return -1;
         }
-        if (access(path, R_OK) != 0) {
+        if (isr_access(path, R_OK) != 0) {
             if (download_file(fw->url, path, err) != 0)
                 return -1;
         }
