@@ -140,6 +140,7 @@ quarantine attribute with the `xattr` command above.
 **Why macOS only?**
 Only the macOS path has been validated end-to-end on real hardware. Windows has unresolved driver/exclusive
 access issues and Linux is unverified, so 0.1.0 ships macOS only rather than offering an unproven path.
+A Windows porting handoff guide is available at [docs/WINDOWS_PORT.md](docs/WINDOWS_PORT.md) (unverified, for reference).
 
 **Where does the firmware come from?**
 From Apple's official CDN, exactly like Finder/iTunes. The repository and app contain no Apple firmware bytes;

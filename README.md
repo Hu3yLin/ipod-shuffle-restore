@@ -133,7 +133,8 @@ A：App 使用 ad-hoc 签名，没有 Apple 公证。右键打开、系统设置
 
 **Q：为什么只支持 macOS？**
 A：这个方法目前只在这台 Mac 上完成过端到端实测；Windows 存在驱动/独占访问的问题，Linux 也还没有验证过的实现。
-因此 0.1.0 只发布 macOS 版本，避免提供未经证实的“修复”路径。
+因此 0.1.0 只发布 macOS 版本，避免提供未经证实的“修复”路径。Windows 移植的接口说明和避坑清单见
+[docs/WINDOWS_PORT.md](docs/WINDOWS_PORT.md)（尚未实测，仅供参考）。
 
 **Q：固件从哪里来？合法吗？**
 A：与 iTunes/Finder 一样直接从 Apple 官方 CDN 下载，App 与仓库不内嵌任何 Apple 固件字节；
