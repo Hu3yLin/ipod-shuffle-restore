@@ -16,7 +16,7 @@ jobs:
     name: macOS (CLI + app + DMG)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Build CLI and run unit tests
         run: make test
@@ -28,7 +28,7 @@ jobs:
         run: codesign --verify --deep --strict "build/iPod Shuffle Restore.app"
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: iPod-Shuffle-Restore-dmg
           path: |
@@ -40,7 +40,7 @@ jobs:
     name: Windows x64 (CLI + GUI)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up MinGW-w64 (MSYS2 UCRT64)
         uses: msys2/setup-msys2@v2
@@ -64,7 +64,7 @@ jobs:
           ls -l
 
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: iPod-Shuffle-Restore-windows-x64
           path: |
