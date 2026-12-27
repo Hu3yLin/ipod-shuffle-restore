@@ -20,6 +20,7 @@ App 通过 Apple 自己的厂商 SCSI 协议直接写入 Bootloader 与 Firmware
 
 - `iPod-Shuffle-Restore-0.1.0.dmg`：图形界面 App（内含命令行 helper）
 - `ipod-shuffle-restore-0.1.0-macos.tar.gz`：仅命令行工具，适合终端用户
+- `ipod-shuffle-restore-0.1.0-windows-x64.zip`（或单独下载 `iPodShuffleRestore.exe` + `ipod-shuffle-restore.exe`）：Windows x64 图形界面与命令行工具
 
 系统要求：**macOS 13 及以上**，通用二进制（Apple Silicon / Intel）。
 
@@ -36,11 +37,10 @@ App 通过 Apple 自己的厂商 SCSI 协议直接写入 Bootloader 与 Firmware
 
 ### Windows x64
 
-Windows 版的可执行文件直接放在仓库里：[`release/windows-x64/`](release/windows-x64/)（详见
-[release/windows-x64/README.md](release/windows-x64/README.md)）：
-
-- `iPodShuffleRestore.exe`：图形界面（双击运行，自动请求管理员权限）
-- `ipod-shuffle-restore.exe`：命令行工具（两个 exe 需在同一目录）
+Windows 版直接在 [Releases](https://github.com/Hu3yLin/ipod-shuffle-restore/releases/latest) 下载：
+`ipod-shuffle-restore-0.1.0-windows-x64.zip`（推荐，含 GUI + CLI + 使用说明），或单独下载
+`iPodShuffleRestore.exe`（图形界面，双击运行，自动请求管理员权限）与 `ipod-shuffle-restore.exe`
+（命令行工具，两个 exe 需在同一目录）。仓库内副本与完整说明见 [`release/windows-x64/`](release/windows-x64/)。
 
 Windows 上 Apple 的恢复流程报的是 **1439**（macOS 是 1430），根因与修复方式相同。
 需要**管理员权限**；不要用 Zadig/WinUSB 替换 `05ac:1303` 的驱动。

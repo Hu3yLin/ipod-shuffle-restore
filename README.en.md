@@ -21,6 +21,7 @@ Grab the latest build from **[Releases](https://github.com/Hu3yLin/ipod-shuffle-
 
 - `iPod-Shuffle-Restore-0.1.0.dmg` — the GUI app (bundles the CLI helper)
 - `ipod-shuffle-restore-0.1.0-macos.tar.gz` — command-line tool only
+- `ipod-shuffle-restore-0.1.0-windows-x64.zip` (or the standalone `iPodShuffleRestore.exe` + `ipod-shuffle-restore.exe`) — Windows x64 GUI and CLI
 
 Requirements: **macOS 13 or later**, universal binary (Apple Silicon / Intel).
 
@@ -37,11 +38,11 @@ Install:
 
 ### Windows x64
 
-The Windows executables live in [`release/windows-x64/`](release/windows-x64/) (see
-[release/windows-x64/README.md](release/windows-x64/README.md)):
-
-- `iPodShuffleRestore.exe` — GUI (double-click; requests Administrator via its manifest)
-- `ipod-shuffle-restore.exe` — CLI helper (keep both exes in the same folder)
+Download from [Releases](https://github.com/Hu3yLin/ipod-shuffle-restore/releases/latest):
+`ipod-shuffle-restore-0.1.0-windows-x64.zip` (recommended: GUI + CLI + usage notes), or grab
+`iPodShuffleRestore.exe` (GUI, double-click, requests Administrator) and `ipod-shuffle-restore.exe`
+(CLI, keep both exes in the same folder) separately. The in-repo copy and full notes live in
+[`release/windows-x64/`](release/windows-x64/).
 
 On Windows the Apple restore flow reports **error 1439** instead of 1430; same root cause, same fix.
 Administrator rights are required, and you must **not** replace the `05ac:1303` driver with WinUSB/Zadig.
